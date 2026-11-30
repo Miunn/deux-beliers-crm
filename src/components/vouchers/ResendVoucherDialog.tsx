@@ -71,7 +71,7 @@ export default function ResendVoucherDialog({ voucher, onSent }: { voucher: Vouc
 						<DialogDescription>
 							Le PDF du bon <span className="font-mono font-medium">{voucher.code}</span> sera renvoyé à{" "}
 							<span className="font-medium">{email}</span>
-							{voucher.buyer_email ? " (e-mail de livraison)" : " (destinataire)"}.
+							{voucher.buyer_email ? " (e-mail de l'acheteur)" : " (destinataire)"}.
 						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>

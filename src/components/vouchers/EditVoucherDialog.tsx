@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Pencil } from "lucide-react";
@@ -23,6 +23,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useVoucherProducts } from "@/hooks/use-vouchers";
 import type { UpdateVoucherResponse, Voucher, VoucherStatus } from "@/types/voucher-types";
 import VoucherFormSection from "./VoucherFormSection";
+import VoucherNotesPanel from "./VoucherNotesPanel";
 import VoucherProductSelect from "./VoucherProductSelect";
 
 const STATUS_OPTIONS: { value: VoucherStatus; label: string }[] = [
@@ -114,9 +115,10 @@ export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Vou
 		defaultValues: valuesFromVoucher(voucher),
 	});
 
-	useEffect(() => {
-		if (open) form.reset(valuesFromVoucher(voucher));
-	}, [form, open, voucher]);
+	const openDialog = () => {
+		form.reset(valuesFromVoucher(voucher));
+		setOpen(true);
+	};
 
 	const productOptions = useMemo(() => {
 		if (voucher.product_id === 0 || products.some((product) => product.id === voucher.product_id)) {
@@ -166,8 +168,13 @@ export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Vou
 		<>
 			<Tooltip>
 				<TooltipTrigger asChild>
-					<Button variant="ghost" size="icon" className="size-7 shrink-0" onClick={() => setOpen(true)}>
+					<Button variant="ghost" size="icon" className="relative size-7 shrink-0" onClick={openDialog}>
 						<Pencil className="size-4" />
+						{voucher.notes_count > 0 ? (
+							<span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-primary text-[9px] font-medium text-primary-foreground">
+								{voucher.notes_count > 9 ? "9+" : voucher.notes_count}
+							</span>
+						) : null}
 						<span className="sr-only">Modifier</span>
 					</Button>
 				</TooltipTrigger>
@@ -175,7 +182,7 @@ export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Vou
 			</Tooltip>
 
 			<Dialog open={open} onOpenChange={handleOpenChange}>
-				<DialogContent className="max-h-[90vh] gap-3 overflow-y-auto py-4 sm:max-w-3xl">
+				<DialogContent className="max-h-[90vh] gap-3 overflow-y-auto py-4 sm:max-w-5xl">
 					<DialogHeader>
 						<DialogTitle>Modifier le bon</DialogTitle>
 						<DialogDescription>
@@ -183,104 +190,52 @@ export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Vou
 						</DialogDescription>
 					</DialogHeader>
 
-					<Form {...form}>
-						<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
-							<div className="grid gap-3 sm:grid-cols-2">
-								<VoucherFormSection title="Acheteur">
-									<FormField
-										control={form.control}
-										name="buyer_email"
-										render={({ field }) => (
-											<FormItem>
-												<FormLabel>E-mail</FormLabel>
-												<FormControl>
-													<Input type="email" {...field} />
-												</FormControl>
-												<FormDescription>E-mail où envoyer le PDF du bon.</FormDescription>
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
-
-									<FormField
-										control={form.control}
-										name="buyer_phone"
-										render={({ field }) => (
-											<FormItem>
-												<FormLabel>Téléphone</FormLabel>
-												<FormControl>
-													<Input type="tel" autoComplete="tel" {...field} />
-												</FormControl>
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
-								</VoucherFormSection>
-
-								<VoucherFormSection title="Destinataire">
-									<FormField
-										control={form.control}
-										name="recipient_email"
-										render={({ field }) => (
-											<FormItem>
-												<FormLabel>E-mail</FormLabel>
-												<FormControl>
-													<Input type="email" {...field} />
-												</FormControl>
-												<FormDescription>Pour la prise de rendez-vous.</FormDescription>
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
-
-									<FormField
-										control={form.control}
-										name="phone"
-										render={({ field }) => (
-											<FormItem>
-												<FormLabel>Téléphone</FormLabel>
-												<FormControl>
-													<Input type="tel" autoComplete="tel" {...field} />
-												</FormControl>
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
-								</VoucherFormSection>
-
-								<VoucherFormSection title="Bon" className="sm:col-span-2">
-									<div className="grid gap-3 sm:grid-cols-2">
+					<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+						<Form {...form}>
+							<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+								<div className="grid gap-3 sm:grid-cols-2">
+									<VoucherFormSection title="Acheteur">
 										<FormField
 											control={form.control}
-											name="recipient_name"
+											name="buyer_email"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>Nom à utiliser</FormLabel>
+													<FormLabel>E-mail</FormLabel>
 													<FormControl>
-														<Input {...field} />
+														<Input type="email" {...field} />
+													</FormControl>
+													<FormDescription>E-mail où envoyer le PDF du bon.</FormDescription>
+													<FormMessage />
+												</FormItem>
+											)}
+										/>
+
+										<FormField
+											control={form.control}
+											name="buyer_phone"
+											render={({ field }) => (
+												<FormItem>
+													<FormLabel>Téléphone</FormLabel>
+													<FormControl>
+														<Input type="tel" autoComplete="tel" {...field} />
 													</FormControl>
 													<FormMessage />
 												</FormItem>
 											)}
 										/>
+									</VoucherFormSection>
 
+									<VoucherFormSection title="Destinataire">
 										<FormField
 											control={form.control}
-											name="product_id"
+											name="recipient_email"
 											render={({ field }) => (
-												<FormItem className="min-w-0">
-													<FormLabel>Produit</FormLabel>
-													<VoucherProductSelect
-														value={field.value}
-														onChange={field.onChange}
-														products={productOptions}
-														isLoading={productsLoading}
-													/>
-													{productsError ? (
-														<p className="text-sm text-destructive">
-															{productsError.message}
-														</p>
-													) : null}
+												<FormItem>
+													<FormLabel>E-mail</FormLabel>
+													<FormControl>
+														<Input type="email" {...field} />
+													</FormControl>
+													<FormDescription>Pour la prise de rendez-vous.</FormDescription>
 													<FormMessage />
 												</FormItem>
 											)}
@@ -288,137 +243,182 @@ export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Vou
 
 										<FormField
 											control={form.control}
-											name="message"
+											name="phone"
 											render={({ field }) => (
-												<FormItem className="sm:col-span-2">
-													<FormLabel>Message</FormLabel>
+												<FormItem>
+													<FormLabel>Téléphone</FormLabel>
 													<FormControl>
-														<Textarea rows={3} {...field} />
+														<Input type="tel" autoComplete="tel" {...field} />
 													</FormControl>
 													<FormMessage />
 												</FormItem>
 											)}
 										/>
+									</VoucherFormSection>
 
-										<FormField
-											control={form.control}
-											name="code"
-											render={({ field }) => (
-												<FormItem>
-													<FormLabel>Code</FormLabel>
-													<FormControl>
-														<Input {...field} />
-													</FormControl>
-													<FormDescription>Doit rester unique.</FormDescription>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
-
-										<FormField
-											control={form.control}
-											name="status"
-											render={({ field }) => (
-												<FormItem>
-													<FormLabel>Statut</FormLabel>
-													<Select value={field.value} onValueChange={field.onChange}>
+									<VoucherFormSection title="Bon" className="sm:col-span-2">
+										<div className="grid items-start gap-3 sm:grid-cols-2">
+											<FormField
+												control={form.control}
+												name="recipient_name"
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>Nom à utiliser</FormLabel>
 														<FormControl>
-															<SelectTrigger className="w-full">
-																<SelectValue />
-															</SelectTrigger>
+															<Input {...field} />
 														</FormControl>
-														<SelectContent>
-															{STATUS_OPTIONS.map((option) => (
-																<SelectItem key={option.value} value={option.value}>
-																	{option.label}
-																</SelectItem>
-															))}
-														</SelectContent>
-													</Select>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
 
-										<FormField
-											control={form.control}
-											name="expires_at"
-											render={({ field }) => (
-												<FormItem className="col-span-2">
-													<FormLabel>Expire le</FormLabel>
-													<FormControl>
-														<Input type="datetime-local" {...field} />
-													</FormControl>
-													<FormDescription>
-														Si la date est passée, le bon sera marqué comme expiré. Si elle
-														est future et que le bon était expiré, il redevient non utilisé.
-													</FormDescription>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
-
-										<FormField
-											control={form.control}
-											name="order_id"
-											render={({ field }) => (
-												<FormItem>
-													<FormLabel>N° commande</FormLabel>
-													<FormControl>
-														<Input
-															type="number"
-															min={0}
+											<FormField
+												control={form.control}
+												name="product_id"
+												render={({ field }) => (
+													<FormItem className="min-w-0">
+														<FormLabel>Produit</FormLabel>
+														<VoucherProductSelect
 															value={field.value}
-															onChange={(event) =>
-																field.onChange(Number(event.target.value) || 0)
-															}
+															onChange={field.onChange}
+															products={productOptions}
+															isLoading={productsLoading}
 														/>
-													</FormControl>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
+														{productsError ? <p className="text-sm text-destructive">{productsError.message}</p> : null}
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
 
-										<FormField
-											control={form.control}
-											name="order_item_id"
-											render={({ field }) => (
-												<FormItem>
-													<FormLabel>N° ligne</FormLabel>
-													<FormControl>
-														<Input
-															type="number"
-															min={0}
-															value={field.value}
-															onChange={(event) =>
-																field.onChange(Number(event.target.value) || 0)
-															}
-														/>
-													</FormControl>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
-									</div>
-								</VoucherFormSection>
-							</div>
+											<FormField
+												control={form.control}
+												name="message"
+												render={({ field }) => (
+													<FormItem className="sm:col-span-2">
+														<FormLabel>Message</FormLabel>
+														<FormControl>
+															<Textarea rows={3} {...field} />
+														</FormControl>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
 
-							<DialogFooter>
-								<Button
-									type="button"
-									variant="outline"
-									onClick={() => handleOpenChange(false)}
-									disabled={submitting}
-								>
-									Annuler
-								</Button>
-								<Button type="submit" disabled={submitting}>
-									{submitting ? <Loader2 className="animate-spin" /> : null}
-									{submitting ? "Enregistrement…" : "Enregistrer"}
-								</Button>
-							</DialogFooter>
-						</form>
-					</Form>
+											<FormField
+												control={form.control}
+												name="code"
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>Code</FormLabel>
+														<FormControl>
+															<Input {...field} />
+														</FormControl>
+														<FormDescription>Doit rester unique.</FormDescription>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+
+											<FormField
+												control={form.control}
+												name="status"
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>Statut</FormLabel>
+														<Select value={field.value} onValueChange={field.onChange}>
+															<FormControl>
+																<SelectTrigger className="w-full">
+																	<SelectValue />
+																</SelectTrigger>
+															</FormControl>
+															<SelectContent>
+																{STATUS_OPTIONS.map((option) => (
+																	<SelectItem key={option.value} value={option.value}>
+																		{option.label}
+																	</SelectItem>
+																))}
+															</SelectContent>
+														</Select>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+
+											<FormField
+												control={form.control}
+												name="expires_at"
+												render={({ field }) => (
+													<FormItem className="col-span-2">
+														<FormLabel>Expire le</FormLabel>
+														<FormControl>
+															<Input type="datetime-local" {...field} />
+														</FormControl>
+														<FormDescription>
+															Si la date est passée, le bon sera marqué comme expiré. Si elle est future et que le bon
+															était expiré, il redevient non utilisé.
+														</FormDescription>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+
+											<FormField
+												control={form.control}
+												name="order_id"
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>N° commande</FormLabel>
+														<FormControl>
+															<Input
+																type="number"
+																min={0}
+																value={field.value}
+																onChange={(event) => field.onChange(Number(event.target.value) || 0)}
+															/>
+														</FormControl>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+
+											<FormField
+												control={form.control}
+												name="order_item_id"
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>N° ligne</FormLabel>
+														<FormControl>
+															<Input
+																type="number"
+																min={0}
+																value={field.value}
+																onChange={(event) => field.onChange(Number(event.target.value) || 0)}
+															/>
+														</FormControl>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+										</div>
+									</VoucherFormSection>
+								</div>
+
+								<DialogFooter>
+									<Button type="button" variant="outline" onClick={() => handleOpenChange(false)} disabled={submitting}>
+										Annuler
+									</Button>
+									<Button type="submit" disabled={submitting}>
+										{submitting ? <Loader2 className="animate-spin" /> : null}
+										{submitting ? "Enregistrement…" : "Enregistrer"}
+									</Button>
+								</DialogFooter>
+							</form>
+						</Form>
+
+						<VoucherFormSection title="Notes">
+							<VoucherNotesPanel voucherId={voucher.id} onChanged={onUpdated} />
+						</VoucherFormSection>
+					</div>
 				</DialogContent>
 			</Dialog>
 		</>

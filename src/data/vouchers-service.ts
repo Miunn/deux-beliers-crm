@@ -6,6 +6,9 @@ import type {
 	ResendVoucherResponse,
 	UpdateVoucherInput,
 	UpdateVoucherResponse,
+	VoucherNote,
+	VoucherNoteResponse,
+	VoucherNotesResponse,
 	VoucherProduct,
 	VoucherProductsResponse,
 	VouchersQuery,
@@ -245,4 +248,64 @@ export async function resendVoucher(id: number): Promise<ResendVoucherResponse> 
 	}
 
 	throw new VoucherActionError(res.status, body.message ?? `Erreur ${res.status}`);
+}
+
+function getVoucherNotesApiUrl(voucherId: number, noteId?: number): string {
+	const base = `${getVoucherByIdApiUrl(voucherId)}/notes`;
+	return noteId ? `${base}/${noteId}` : base;
+}
+
+export async function fetchVoucherNotes(voucherId: number): Promise<VoucherNotesResponse> {
+	const res = await fetch(getVoucherNotesApiUrl(voucherId), {
+		headers: getAuthHeaders(),
+		cache: "no-store",
+	});
+
+	if (!res.ok) {
+		throw new Error(await parseWordPressError(res));
+	}
+
+	return res.json() as Promise<VoucherNotesResponse>;
+}
+
+async function sendVoucherNote(
+	url: string,
+	method: "POST" | "PATCH",
+	payload: { content: string },
+): Promise<VoucherNote> {
+	const res = await fetch(url, {
+		method,
+		headers: {
+			...getAuthHeaders(),
+			"Content-Type": "application/json",
+		},
+		body: JSON.stringify(payload),
+		cache: "no-store",
+	});
+
+	if (!res.ok) {
+		throw new Error(await parseWordPressError(res));
+	}
+
+	return ((await res.json()) as VoucherNoteResponse).note;
+}
+
+export function createVoucherNote(voucherId: number, content: string): Promise<VoucherNote> {
+	return sendVoucherNote(getVoucherNotesApiUrl(voucherId), "POST", { content });
+}
+
+export function updateVoucherNote(voucherId: number, noteId: number, content: string): Promise<VoucherNote> {
+	return sendVoucherNote(getVoucherNotesApiUrl(voucherId, noteId), "PATCH", { content });
+}
+
+export async function deleteVoucherNote(voucherId: number, noteId: number): Promise<void> {
+	const res = await fetch(getVoucherNotesApiUrl(voucherId, noteId), {
+		method: "DELETE",
+		headers: getAuthHeaders(),
+		cache: "no-store",
+	});
+
+	if (!res.ok) {
+		throw new Error(await parseWordPressError(res));
+	}
 }

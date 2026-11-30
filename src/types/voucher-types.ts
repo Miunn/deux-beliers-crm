@@ -12,6 +12,7 @@ export type Voucher = {
 	buyer_email: string;
 	buyer_phone: string;
 	message: string | null;
+	notes_count: number;
 	order_id: number;
 	order_item_id: number;
 	product_id: number;
@@ -108,4 +109,20 @@ export type RedeemVoucherResponse = {
 	booked?: boolean;
 	message: string;
 	voucher?: Voucher & { product_name?: string };
+};
+
+export type VoucherNote = {
+	id: number;
+	voucher_id: number;
+	content: string;
+	created_at: string;
+	updated_at: string | null;
+};
+
+export type VoucherNotesResponse = {
+	items: VoucherNote[];
+};
+
+export type VoucherNoteResponse = {
+	note: VoucherNote;
 };

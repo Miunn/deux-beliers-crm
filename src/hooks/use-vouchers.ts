@@ -1,5 +1,5 @@
 import useSWR from "swr";
-import type { VoucherProductsResponse, VouchersQuery, VouchersResponse } from "@/types/voucher-types";
+import type { VoucherNotesResponse, VoucherProductsResponse, VouchersQuery, VouchersResponse } from "@/types/voucher-types";
 
 function buildVouchersUrl(query: VouchersQuery): string {
 	const params = new URLSearchParams();
@@ -55,4 +55,20 @@ export function useVouchers(query: VouchersQuery) {
 		isLoading,
 		mutate,
 	};
+}
+
+export function useVoucherNotes(voucherId: number, enabled = true) {
+	const { data, error, isLoading, mutate } = useSWR<VoucherNotesResponse>(
+		enabled ? `/api/vouchers/${voucherId}/notes` : null,
+		async (url: string) => {
+			const res = await fetch(url, { cache: "no-store" });
+			const body = await res.json().catch(() => ({}));
+			if (!res.ok) {
+				throw new Error(typeof body.error === "string" ? body.error : "Impossible de récupérer les notes");
+			}
+			return body as VoucherNotesResponse;
+		},
+	);
+
+	return { notes: data?.items ?? [], error, isLoading, mutate };
 }
