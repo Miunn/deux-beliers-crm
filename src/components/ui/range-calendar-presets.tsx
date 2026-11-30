@@ -154,6 +154,19 @@ export default function RangeCalendarPresets({
               >
                 Semaine suivante
               </Button>
+              <div className="my-1 border-t" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-muted-foreground"
+                disabled={!date?.from}
+                onClick={() => {
+                  setDate(undefined);
+                  setMonth(today);
+                }}
+              >
+                Effacer
+              </Button>
             </div>
           </div>
         </div>

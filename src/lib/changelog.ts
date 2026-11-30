@@ -7,6 +7,17 @@ export type CHANGELOG_ENTRY = {
 
 export const CHANGELOG: CHANGELOG_ENTRY[] = [
 	{
+		version: "v1.2.3",
+		date: "30/11/2026",
+		description: "Ajout du nom de l'acheteur dans les bons de visite",
+		lines: [
+			{ type: "added", description: "Nom de l'acheteur dans la colonne Acheteur des bons" },
+			{ type: "removed", description: "Numéro de téléphone dans la colonne Acheteur des bons, pour laisser place au nom" },
+			{ type: "added", description: "Effacement de la plage de date sur les filtres des bons" },
+			{ type: "added", description: "Bouton de réinitialisation des filtres sur les bons" }
+		]
+	},
+	{
     version: "v1.2.2",
     date: "29/10/2026",
     description: "Ajustement du formulaire des bons",

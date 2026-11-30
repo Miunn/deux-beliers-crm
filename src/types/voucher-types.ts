@@ -8,6 +8,7 @@ export type Voucher = {
 	recipient_email: string;
 	recipient_name: string;
 	phone: string;
+	buyer_name: string;
 	buyer_email: string;
 	buyer_phone: string;
 	message: string | null;

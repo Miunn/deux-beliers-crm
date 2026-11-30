@@ -9,6 +9,7 @@ import {
 	ChevronsLeft,
 	ChevronsRight,
 	SearchIcon,
+	XIcon,
 } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { useVoucherProducts, useVouchers } from "@/hooks/use-vouchers";
@@ -110,6 +111,17 @@ export default function VouchersContent() {
 		setPage(1);
 	};
 
+	const hasFilters = searchInput !== "" || status !== "all" || productId > 0 || expiresRange !== undefined;
+
+	const resetFilters = () => {
+		setSearchInput("");
+		setSearch("");
+		setStatus("all");
+		setProductId(0);
+		setExpiresRange(undefined);
+		setPage(1);
+	};
+
 	const handlePerPageChange = (value: string) => {
 		setPerPage(Number(value));
 		setPage(1);
@@ -179,6 +191,19 @@ export default function VouchersContent() {
 						<RangeCalendarPresets date={expiresRange} setDate={handleExpiresRangeChange} />
 					</PopoverContent>
 				</Popover>
+
+				{hasFilters ? (
+					<Button
+						variant="ghost"
+						size="icon"
+						className="shrink-0"
+						onClick={resetFilters}
+						aria-label="Réinitialiser les filtres"
+						title="Réinitialiser les filtres"
+					>
+						<XIcon className="size-4" />
+					</Button>
+				) : null}
 
 				<div className="ms-auto shrink-0">
 					<CreateVoucherDialog
@@ -323,9 +348,9 @@ function VoucherRow({
 				</div>
 			</TableCell>
 			<TableCell className="max-w-[200px]">
-				<p className="truncate">{voucher.buyer_email || "—"}</p>
-				{voucher.buyer_phone ? (
-					<p className="truncate text-xs text-muted-foreground">{voucher.buyer_phone}</p>
+				<p className="truncate">{voucher.buyer_name || "—"}</p>
+				{voucher.buyer_email ? (
+					<p className="truncate text-xs text-muted-foreground">{voucher.buyer_email}</p>
 				) : null}
 			</TableCell>
 			<TableCell className="max-w-[220px] truncate">{productLabel}</TableCell>
