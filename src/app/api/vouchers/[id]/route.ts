@@ -39,6 +39,7 @@ const UPDATE_VOUCHER_SCHEMA = z
 			.refine((value) => VALID_STATUSES.has(value as VoucherStatus), "Statut invalide")
 			.optional(),
 		expires_at: z.union([z.string(), z.null()]).optional(),
+		booking_date: z.union([z.string(), z.null()]).optional(),
 		order_id: z.number().int().min(0).optional(),
 		order_item_id: z.number().int().min(0).optional(),
 	})

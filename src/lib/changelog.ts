@@ -7,6 +7,19 @@ export type CHANGELOG_ENTRY = {
 
 export const CHANGELOG: CHANGELOG_ENTRY[] = [
 	{
+		version: "v1.3.1",
+		date: "30/11/2026",
+		description: "Date de réservation",
+		lines: [
+			{
+				type: "added", description: "Date de réservation dans les bons de visite"
+			},
+			{
+				type: "removed", description: "Suppression de l'action Renvoyer l'email"
+			}
+		]
+	},
+	{
 		version: "v1.3.0",
 		date: "30/11/2026",
 		description: "Commentaires sur les bons de visite",

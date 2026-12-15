@@ -49,6 +49,13 @@ function formatDateTime(value: string | null) {
 	return new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" }).format(date);
 }
 
+function formatDateTimeWithTime(value: string | null) {
+	if (!value) return "—";
+	const date = new Date(value.replace(" ", "T"));
+	if (Number.isNaN(date.getTime())) return value;
+	return new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(date);
+}
+
 function statusBadgeClassName(status: VoucherStatus) {
 	switch (status) {
 		case "sent":
@@ -137,7 +144,7 @@ export default function VouchersContent() {
 				<div className="relative min-w-[200px] max-w-xs flex-1">
 					<Input
 						className="ps-9"
-						placeholder="Code, e-mail, téléphone ou n° commande"
+						placeholder="Code, nom, e-mail, téléphone ou n° commande"
 						type="search"
 						value={searchInput}
 						onChange={(event) => setSearchInput(event.target.value)}
@@ -227,7 +234,7 @@ export default function VouchersContent() {
 							<TableHead>Destinataire</TableHead>
 							<TableHead>Acheteur</TableHead>
 							<TableHead>Produit</TableHead>
-							<TableHead>Créé le</TableHead>
+							<TableHead>Date de réservation</TableHead>
 							<TableHead>Expire le</TableHead>
 							<TableHead>Utilisé le</TableHead>
 							<TableHead className="text-right">Actions</TableHead>
@@ -354,13 +361,13 @@ function VoucherRow({
 				) : null}
 			</TableCell>
 			<TableCell className="max-w-[220px] truncate">{productLabel}</TableCell>
-			<TableCell className="whitespace-nowrap text-sm">{formatDateTime(voucher.created_at)}</TableCell>
+			<TableCell className="whitespace-nowrap text-sm">{formatDateTimeWithTime(voucher.booking_date)}</TableCell>
 			<TableCell className="whitespace-nowrap text-sm">{formatDateTime(voucher.expires_at)}</TableCell>
 			<TableCell className="whitespace-nowrap text-sm">{formatDateTime(voucher.redeemed_at)}</TableCell>
 			<TableCell className="text-right">
 				<div className="flex items-center justify-end gap-0.5">
 					<EditVoucherDialog voucher={voucher} onUpdated={onUpdated} />
-					<ResendVoucherDialog voucher={voucher} onSent={onUpdated} />
+					{/*<ResendVoucherDialog voucher={voucher} onSent={onUpdated} />*/}
 					<VoucherActionDialog voucher={voucher} action="book" onDone={onUpdated} />
 					<VoucherActionDialog voucher={voucher} action="redeem" onDone={onUpdated} />
 				</div>

@@ -39,13 +39,7 @@ async function requestNote(url: string, method: "POST" | "PATCH" | "DELETE", con
  * Historique des notes d'un bon. Les notes sont enregistrées immédiatement via l'API,
  * indépendamment du formulaire d'édition voisin, et ne le soumet jamais.
  */
-export default function VoucherNotesPanel({
-	voucherId,
-	onChanged,
-}: {
-	voucherId: number;
-	onChanged?: () => void;
-}) {
+export default function VoucherNotesPanel({ voucherId, onChanged }: { voucherId: number; onChanged?: () => void }) {
 	const { notes, error, isLoading, mutate } = useVoucherNotes(voucherId);
 	const [draft, setDraft] = useState("");
 	const [editingId, setEditingId] = useState<number | null>(null);
@@ -88,8 +82,7 @@ export default function VoucherNotesPanel({
 	};
 
 	return (
-		<div className="space-y-3">
-
+		<div className="flex min-h-0 flex-1 flex-col gap-3">
 			<div className="space-y-2">
 				<Textarea
 					value={draft}
@@ -107,7 +100,7 @@ export default function VoucherNotesPanel({
 				</div>
 			</div>
 
-			<div className="max-h-[50vh] space-y-2 overflow-y-auto">
+			<div className="min-h-0 max-h-[50vh] flex-1 space-y-2 overflow-y-auto lg:max-h-none">
 				{error ? <p className="text-sm text-destructive">{error.message}</p> : null}
 				{isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
 				{!isLoading && !error && notes.length === 0 ? (
@@ -161,13 +154,7 @@ export default function VoucherNotesPanel({
 									disabled={busy}
 								/>
 								<div className="flex justify-end gap-2">
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										onClick={() => setEditingId(null)}
-										disabled={busy}
-									>
+									<Button type="button" variant="outline" size="sm" onClick={() => setEditingId(null)} disabled={busy}>
 										Annuler
 									</Button>
 									<Button
@@ -196,9 +183,7 @@ export default function VoucherNotesPanel({
 				<DialogContent showCloseButton={!busy}>
 					<DialogHeader>
 						<DialogTitle>Supprimer la note</DialogTitle>
-						<DialogDescription>
-							Cette note sera définitivement supprimée de l&apos;historique du bon.
-						</DialogDescription>
+						<DialogDescription>Cette note sera définitivement supprimée de l&apos;historique du bon.</DialogDescription>
 					</DialogHeader>
 					{noteToDelete ? (
 						<p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-md border bg-muted/50 p-2.5 text-sm">

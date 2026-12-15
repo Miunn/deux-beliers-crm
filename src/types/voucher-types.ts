@@ -20,6 +20,7 @@ export type Voucher = {
 	redeemed_at: string | null;
 	redeemed_by: number | null;
 	expires_at: string | null;
+	booking_date: string | null;
 };
 
 export type VouchersResponse = {
@@ -81,6 +82,7 @@ export type UpdateVoucherInput = {
 	code?: string;
 	status?: VoucherStatus;
 	expires_at?: string | null;
+	booking_date?: string | null;
 	order_id?: number;
 	order_item_id?: number;
 };
