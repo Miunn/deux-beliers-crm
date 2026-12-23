@@ -13,11 +13,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-type VoucherAction = "book" | "redeem";
+export type VoucherAction = "book" | "redeem";
 
-const ACTION_CONFIG: Record<
+export const VOUCHER_ACTION_CONFIG: Record<
 	VoucherAction,
 	{
 		allowedStatuses: VoucherStatus[];
@@ -52,22 +51,28 @@ const ACTION_CONFIG: Record<
 	},
 };
 
+export function canApplyVoucherAction(voucher: Voucher, action: VoucherAction): boolean {
+	return VOUCHER_ACTION_CONFIG[action].allowedStatuses.includes(voucher.status);
+}
+
 export default function VoucherActionDialog({
 	voucher,
 	action,
+	open,
+	onOpenChange,
 	onDone,
 }: {
 	voucher: Voucher;
 	action: VoucherAction;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
 	onDone?: () => void;
 }) {
-	const [open, setOpen] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
-	const config = ACTION_CONFIG[action];
+	const config = VOUCHER_ACTION_CONFIG[action];
+	const setOpen = onOpenChange;
 
-	if (!config.allowedStatuses.includes(voucher.status)) return null;
-
-	const Icon = config.icon;
+	if (!canApplyVoucherAction(voucher, action)) return null;
 
 	const handleConfirm = async () => {
 		setSubmitting(true);
@@ -96,23 +101,12 @@ export default function VoucherActionDialog({
 	};
 
 	return (
-		<>
-			<Tooltip>
-				<TooltipTrigger asChild>
-					<Button variant="ghost" size="icon" className="size-7 shrink-0" onClick={() => setOpen(true)}>
-						<Icon className="size-4" />
-						<span className="sr-only">{config.label}</span>
-					</Button>
-				</TooltipTrigger>
-				<TooltipContent>{config.label}</TooltipContent>
-			</Tooltip>
-
-			<Dialog
-				open={open}
-				onOpenChange={(nextOpen) => {
-					if (!submitting) setOpen(nextOpen);
-				}}
-			>
+		<Dialog
+			open={open}
+			onOpenChange={(nextOpen) => {
+				if (!submitting) setOpen(nextOpen);
+			}}
+		>
 				<DialogContent showCloseButton={!submitting}>
 					<DialogHeader>
 						<DialogTitle>{config.title}</DialogTitle>
@@ -137,7 +131,6 @@ export default function VoucherActionDialog({
 						</Button>
 					</DialogFooter>
 				</DialogContent>
-			</Dialog>
-		</>
+		</Dialog>
 	);
 }

@@ -7,6 +7,22 @@ export type CHANGELOG_ENTRY = {
 
 export const CHANGELOG: CHANGELOG_ENTRY[] = [
 	{
+		version: "v1.3.2",
+		date: "30/11/2026",
+		description: "Impression des bons de visite",
+		lines: [
+			{
+				type: "added", description: "Option d'impression des bons de visite"
+			},
+			{
+				type: "added", description: "Champ 'de la part de' dans les bons de visite"
+			},
+			{
+				type: "changed", description: "Rangement des actions sur les bons de visite dans un menu déroulant"
+			}
+		]
+	},
+	{
 		version: "v1.3.1",
 		date: "30/11/2026",
 		description: "Date de réservation",

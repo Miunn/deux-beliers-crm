@@ -12,6 +12,7 @@ const UPDATE_VOUCHER_SCHEMA = z
 		email: z.email("Adresse e-mail invalide").optional(),
 		recipient_name: z.string().optional(),
 		name: z.string().optional(),
+		sender_name: z.string().max(190, "Nom trop long (190 caractères maximum)").optional(),
 		buyer_email: z.union([z.literal(""), z.email("Adresse e-mail de l'acheteur invalide")]).optional(),
 		buyer_phone: z
 			.union([

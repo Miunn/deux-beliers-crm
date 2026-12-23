@@ -24,9 +24,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TableStatusRow } from "@/components/ui/table-status-row";
 import { cn } from "@/lib/utils";
 import CreateVoucherDialog from "./CreateVoucherDialog";
-import EditVoucherDialog from "./EditVoucherDialog";
 import ResendVoucherDialog from "./ResendVoucherDialog";
-import VoucherActionDialog from "./VoucherActionDialog";
+import VoucherRowActions from "./VoucherRowActions";
 
 const STATUS_OPTIONS: { value: VoucherStatus | "all"; label: string }[] = [
 	{ value: "all", label: "Tous les statuts" },
@@ -365,11 +364,9 @@ function VoucherRow({
 			<TableCell className="whitespace-nowrap text-sm">{formatDateTime(voucher.expires_at)}</TableCell>
 			<TableCell className="whitespace-nowrap text-sm">{formatDateTime(voucher.redeemed_at)}</TableCell>
 			<TableCell className="text-right">
-				<div className="flex items-center justify-end gap-0.5">
-					<EditVoucherDialog voucher={voucher} onUpdated={onUpdated} />
+				<div className="flex items-center justify-end">
 					{/*<ResendVoucherDialog voucher={voucher} onSent={onUpdated} />*/}
-					<VoucherActionDialog voucher={voucher} action="book" onDone={onUpdated} />
-					<VoucherActionDialog voucher={voucher} action="redeem" onDone={onUpdated} />
+					<VoucherRowActions voucher={voucher} onUpdated={onUpdated} />
 				</div>
 			</TableCell>
 		</TableRow>

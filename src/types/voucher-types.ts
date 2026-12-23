@@ -8,6 +8,9 @@ export type Voucher = {
 	recipient_email: string;
 	recipient_name: string;
 	phone: string;
+	/** « De la part de » saisi sur le bon. Vide = nom de facturation de la commande (buyer_name). */
+	sender_name: string;
+	/** Nom de facturation de la commande WooCommerce liée (lecture seule). */
 	buyer_name: string;
 	buyer_email: string;
 	buyer_phone: string;
@@ -44,6 +47,7 @@ export type VouchersQuery = {
 export type CreateVoucherInput = {
 	email: string;
 	name?: string;
+	sender_name?: string;
 	code?: string;
 	message?: string;
 	buyer_email?: string;
@@ -74,6 +78,7 @@ export type UpdateVoucherInput = {
 	email?: string;
 	recipient_name?: string;
 	name?: string;
+	sender_name?: string;
 	buyer_email?: string;
 	buyer_phone?: string | null;
 	phone?: string | null;

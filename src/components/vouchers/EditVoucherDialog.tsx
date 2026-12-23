@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleHelp, Loader2, Pencil } from "lucide-react";
+import { CircleHelp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,6 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useVoucherProducts } from "@/hooks/use-vouchers";
 import type { UpdateVoucherResponse, Voucher, VoucherStatus } from "@/types/voucher-types";
 import VoucherFormSection from "./VoucherFormSection";
@@ -38,6 +37,7 @@ const STATUS_OPTIONS: { value: VoucherStatus; label: string }[] = [
 const EDIT_VOUCHER_FORM_SCHEMA = z.object({
 	recipient_email: z.string().min(1, "Adresse e-mail requise").email("Adresse e-mail invalide"),
 	recipient_name: z.string(),
+	sender_name: z.string().max(190, "Nom trop long (190 caractères maximum)"),
 	code: z.string().min(1, "Code requis"),
 	product_id: z.number().int().min(0, "ID produit invalide"),
 	buyer_email: z.union([z.literal(""), z.string().email("Adresse e-mail invalide")]),
@@ -73,6 +73,7 @@ function valuesFromVoucher(voucher: Voucher): EditVoucherFormValues {
 	return {
 		recipient_email: voucher.recipient_email,
 		recipient_name: voucher.recipient_name ?? "",
+		sender_name: voucher.sender_name ?? "",
 		code: voucher.code,
 		product_id: voucher.product_id,
 		buyer_email: voucher.buyer_email ?? "",
@@ -94,6 +95,7 @@ function buildUpdatePayload(values: EditVoucherFormValues, voucher: Voucher) {
 
 	if (values.recipient_email !== voucher.recipient_email) payload.recipient_email = values.recipient_email;
 	if (values.recipient_name !== (voucher.recipient_name ?? "")) payload.recipient_name = values.recipient_name;
+	if (values.sender_name.trim() !== (voucher.sender_name ?? "")) payload.sender_name = values.sender_name.trim();
 	if (values.code !== voucher.code) payload.code = values.code;
 	if (values.product_id !== voucher.product_id) payload.product_id = values.product_id;
 	if (values.buyer_email !== (voucher.buyer_email ?? "")) payload.buyer_email = values.buyer_email;
@@ -111,8 +113,18 @@ function buildUpdatePayload(values: EditVoucherFormValues, voucher: Voucher) {
 	return payload;
 }
 
-export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Voucher; onUpdated?: () => void }) {
-	const [open, setOpen] = useState(false);
+export default function EditVoucherDialog({
+	voucher,
+	open,
+	onOpenChange,
+	onUpdated,
+}: {
+	voucher: Voucher;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	onUpdated?: () => void;
+}) {
+	const setOpen = onOpenChange;
 	const [submitting, setSubmitting] = useState(false);
 	const { products, error: productsError, isLoading: productsLoading } = useVoucherProducts(open);
 
@@ -121,10 +133,11 @@ export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Vou
 		defaultValues: valuesFromVoucher(voucher),
 	});
 
-	const openDialog = () => {
-		form.reset(valuesFromVoucher(voucher));
-		setOpen(true);
-	};
+	// Repart des valeurs du bon à chaque ouverture (les modifications abandonnées sont oubliées).
+	useEffect(() => {
+		if (open) form.reset(valuesFromVoucher(voucher));
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [open]);
 
 	const productOptions = useMemo(() => {
 		if (voucher.product_id === 0 || products.some((product) => product.id === voucher.product_id)) {
@@ -172,21 +185,6 @@ export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Vou
 
 	return (
 		<>
-			<Tooltip>
-				<TooltipTrigger asChild>
-					<Button variant="ghost" size="icon" className="relative size-7 shrink-0" onClick={openDialog}>
-						<Pencil className="size-4" />
-						{voucher.notes_count > 0 ? (
-							<span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-primary text-[9px] font-medium text-primary-foreground">
-								{voucher.notes_count > 9 ? "9+" : voucher.notes_count}
-							</span>
-						) : null}
-						<span className="sr-only">Modifier</span>
-					</Button>
-				</TooltipTrigger>
-				<TooltipContent>Modifier</TooltipContent>
-			</Tooltip>
-
 			<Dialog open={open} onOpenChange={handleOpenChange}>
 				<DialogContent className="max-h-[90vh] gap-3 overflow-y-auto py-4 sm:max-w-5xl">
 					<DialogHeader>
@@ -312,7 +310,21 @@ export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Vou
 											name="recipient_name"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>Nom à utiliser</FormLabel>
+													<FormLabel>Pour</FormLabel>
+													<FormControl>
+														<Input {...field} />
+													</FormControl>
+													<FormMessage />
+												</FormItem>
+											)}
+										/>
+
+										<FormField
+											control={form.control}
+											name="sender_name"
+											render={({ field }) => (
+												<FormItem>
+													<FormLabel>De la part de</FormLabel>
 													<FormControl>
 														<Input {...field} />
 													</FormControl>
@@ -341,20 +353,6 @@ export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Vou
 
 										<FormField
 											control={form.control}
-											name="message"
-											render={({ field }) => (
-												<FormItem className="sm:col-span-2">
-													<FormLabel>Message</FormLabel>
-													<FormControl>
-														<Textarea rows={3} {...field} />
-													</FormControl>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
-
-										<FormField
-											control={form.control}
 											name="code"
 											render={({ field }) => (
 												<FormItem>
@@ -363,6 +361,20 @@ export default function EditVoucherDialog({ voucher, onUpdated }: { voucher: Vou
 														<Input {...field} />
 													</FormControl>
 													<FormDescription>Doit rester unique.</FormDescription>
+													<FormMessage />
+												</FormItem>
+											)}
+										/>
+
+										<FormField
+											control={form.control}
+											name="message"
+											render={({ field }) => (
+												<FormItem className="sm:col-span-2">
+													<FormLabel>Message</FormLabel>
+													<FormControl>
+														<Textarea rows={3} {...field} />
+													</FormControl>
 													<FormMessage />
 												</FormItem>
 											)}

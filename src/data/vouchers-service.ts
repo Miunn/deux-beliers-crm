@@ -174,6 +174,7 @@ export async function createVoucher(
 		body: JSON.stringify({
 			email: input.email,
 			name: input.name ?? "",
+			sender_name: input.sender_name?.trim() ?? "",
 			code: input.code ?? "",
 			message: input.message ?? "",
 			...(input.buyer_email?.trim() ? { buyer_email: input.buyer_email.trim() } : {}),
@@ -248,6 +249,23 @@ export async function resendVoucher(id: number): Promise<ResendVoucherResponse> 
 	}
 
 	throw new VoucherActionError(res.status, body.message ?? `Erreur ${res.status}`);
+}
+
+/** PDF du bon, tel qu'envoyé par e-mail. */
+export async function fetchVoucherPdf(id: number): Promise<{ data: ArrayBuffer; filename: string }> {
+	const res = await fetch(`${getVoucherByIdApiUrl(id)}/pdf`, {
+		headers: { ...getAuthHeaders(), Accept: "application/pdf" },
+		cache: "no-store",
+	});
+
+	if (!res.ok || !res.headers.get("content-type")?.includes("application/pdf")) {
+		throw new VoucherActionError(res.ok ? 502 : res.status, await parseWordPressError(res));
+	}
+
+	const disposition = res.headers.get("content-disposition") ?? "";
+	const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `bon-${id}.pdf`;
+
+	return { data: await res.arrayBuffer(), filename };
 }
 
 function getVoucherNotesApiUrl(voucherId: number, noteId?: number): string {

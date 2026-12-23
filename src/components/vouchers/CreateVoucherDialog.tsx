@@ -28,6 +28,7 @@ import VoucherProductSelect from "./VoucherProductSelect";
 const CREATE_VOUCHER_FORM_SCHEMA = z.object({
 	email: z.string().min(1, "Adresse e-mail requise").email("Adresse e-mail invalide"),
 	name: z.string().optional(),
+	sender_name: z.string().max(190, "Nom trop long (190 caractères maximum)").optional(),
 	code: z.string().optional(),
 	product_id: z.number().int().min(0, "ID produit invalide"),
 	buyer_email: z.union([z.literal(""), z.string().email("Adresse e-mail invalide")]).optional(),
@@ -57,6 +58,7 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 		defaultValues: {
 			email: "",
 			name: "",
+			sender_name: "",
 			code: "",
 			product_id: 0,
 			buyer_email: "",
@@ -83,6 +85,7 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 				body: JSON.stringify({
 					email: values.email,
 					name: values.name ?? "",
+					sender_name: values.sender_name?.trim() ?? "",
 					code: values.code?.trim() ?? "",
 					product_id: values.product_id,
 					...(values.buyer_email ? { buyer_email: values.buyer_email } : {}),
@@ -148,7 +151,7 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 										<FormItem>
 											<FormLabel>E-mail</FormLabel>
 											<FormControl>
-												<Input type="email" placeholder="jean@example.com" {...field} />
+												<Input type="email" {...field} />
 											</FormControl>
 											<FormDescription>
 												E-mail où envoyer le PDF.
@@ -167,7 +170,6 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 											<FormControl>
 												<Input
 													type="tel"
-													placeholder="06 12 34 56 78"
 													autoComplete="tel"
 													{...field}
 												/>
@@ -186,7 +188,7 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 										<FormItem>
 											<FormLabel>E-mail</FormLabel>
 											<FormControl>
-												<Input type="email" placeholder="marie@example.com" {...field} />
+												<Input type="email" {...field} />
 											</FormControl>
 											<FormDescription>Pour la prise de rendez-vous.</FormDescription>
 											<FormMessage />
@@ -203,7 +205,6 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 											<FormControl>
 												<Input
 													type="tel"
-													placeholder="06 98 76 54 32"
 													autoComplete="tel"
 													{...field}
 												/>
@@ -215,15 +216,29 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 							</VoucherFormSection>
 
 							<VoucherFormSection title="Bon cadeau" className="sm:col-span-2">
-								<div className="grid gap-3 sm:grid-cols-2">
+								<div className="grid items-start gap-3 sm:grid-cols-2">
 									<FormField
 										control={form.control}
 										name="name"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>Nom à utiliser</FormLabel>
+												<FormLabel>Pour</FormLabel>
 												<FormControl>
-													<Input placeholder="Marie Dupont" {...field} />
+													<Input {...field} />
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+
+									<FormField
+										control={form.control}
+										name="sender_name"
+										render={({ field }) => (
+											<FormItem>
+												<FormLabel>De la part de</FormLabel>
+												<FormControl>
+													<Input {...field} />
 												</FormControl>
 												<FormMessage />
 											</FormItem>
@@ -252,13 +267,17 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 
 									<FormField
 										control={form.control}
-										name="message"
+										name="code"
 										render={({ field }) => (
-											<FormItem className="sm:col-span-2">
-												<FormLabel>Message</FormLabel>
+											<FormItem>
+												<FormLabel>Code</FormLabel>
 												<FormControl>
-													<Textarea placeholder="Joyeux anniversaire" rows={3} {...field} />
+													<Input {...field} />
 												</FormControl>
+												<FormDescription>
+													Optionnel. Laisser vide pour générer un code automatiquement. Doit
+													être unique.
+												</FormDescription>
 												<FormMessage />
 											</FormItem>
 										)}
@@ -266,17 +285,13 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 
 									<FormField
 										control={form.control}
-										name="code"
+										name="message"
 										render={({ field }) => (
-											<FormItem>
-												<FormLabel>Code</FormLabel>
+											<FormItem className="sm:col-span-2">
+												<FormLabel>Message</FormLabel>
 												<FormControl>
-													<Input placeholder="DB-XXXX" {...field} />
+													<Textarea rows={3} {...field} />
 												</FormControl>
-												<FormDescription>
-													Optionnel. Laisser vide pour générer un code automatiquement. Doit
-													être unique.
-												</FormDescription>
 												<FormMessage />
 											</FormItem>
 										)}

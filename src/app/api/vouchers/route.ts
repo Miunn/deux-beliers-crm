@@ -7,6 +7,7 @@ import { z } from "zod";
 const CREATE_VOUCHER_SCHEMA = z.object({
 	email: z.email("Adresse e-mail invalide"),
 	name: z.string().optional(),
+	sender_name: z.string().max(190, "Nom trop long (190 caractères maximum)").optional(),
 	code: z.string().optional(),
 	message: z.string().optional(),
 	buyer_email: z.union([z.literal(""), z.email("Adresse e-mail invalide")]).optional(),
@@ -105,6 +106,7 @@ export async function POST(req: NextRequest) {
 	const input: CreateVoucherInput = {
 		email: parsed.data.email,
 		name: parsed.data.name,
+		sender_name: parsed.data.sender_name,
 		code: parsed.data.code,
 		message: parsed.data.message,
 		buyer_email: parsed.data.buyer_email || undefined,
