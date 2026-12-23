@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Loader2, MoreHorizontal, Pencil, Printer } from "lucide-react";
 import type { Voucher } from "@/types/voucher-types";
 import { Button } from "@/components/ui/button";
@@ -19,16 +18,26 @@ import VoucherActionDialog, {
 } from "./VoucherActionDialog";
 import { usePrintVoucher } from "./usePrintVoucher";
 
-type OpenDialog = "edit" | VoucherAction | null;
+export type VoucherRowDialog = "edit" | VoucherAction | null;
 
 const STATUS_ACTIONS: VoucherAction[] = ["book", "redeem"];
 
-export default function VoucherRowActions({ voucher, onUpdated }: { voucher: Voucher; onUpdated?: () => void }) {
-	const [openDialog, setOpenDialog] = useState<OpenDialog>(null);
+/** Menu « … » d'une ligne et fenêtres qu'il ouvre. La fenêtre ouverte est pilotée par la ligne (clic = modifier). */
+export default function VoucherRowActions({
+	voucher,
+	openDialog,
+	onOpenDialogChange: setOpenDialog,
+	onUpdated,
+}: {
+	voucher: Voucher;
+	openDialog: VoucherRowDialog;
+	onOpenDialogChange: (dialog: VoucherRowDialog) => void;
+	onUpdated?: () => void;
+}) {
 	const { print, printing } = usePrintVoucher();
 	const statusActions = STATUS_ACTIONS.filter((action) => canApplyVoucherAction(voucher, action));
 
-	const dialogProps = (name: Exclude<OpenDialog, null>) => ({
+	const dialogProps = (name: Exclude<VoucherRowDialog, null>) => ({
 		open: openDialog === name,
 		onOpenChange: (open: boolean) => setOpenDialog(open ? name : null),
 	});

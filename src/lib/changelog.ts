@@ -18,7 +18,22 @@ export const CHANGELOG: CHANGELOG_ENTRY[] = [
 				type: "added", description: "Champ 'de la part de' dans les bons de visite"
 			},
 			{
+				type: "added", description: "Bouton 'Créer et imprimer' à la création d'un bon de visite"
+			},
+			{
 				type: "changed", description: "Rangement des actions sur les bons de visite dans un menu déroulant"
+			},
+			{
+				type: "changed", description: "Ouverture de la modification d'un bon au clic sur une ligne du tableau"
+			},
+			{
+				type: "changed", description: "Champ 'Nom à utiliser' renommé 'Pour' et champ Code placé à côté du produit"
+			},
+			{
+				type: "changed", description: "Sans expéditeur, le bon n'affiche plus de mention 'de la part de'"
+			},
+			{
+				type: "removed", description: "Textes d'exemple dans les champs du formulaire des bons"
 			}
 		]
 	},

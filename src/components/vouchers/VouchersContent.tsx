@@ -25,7 +25,7 @@ import { TableStatusRow } from "@/components/ui/table-status-row";
 import { cn } from "@/lib/utils";
 import CreateVoucherDialog from "./CreateVoucherDialog";
 import ResendVoucherDialog from "./ResendVoucherDialog";
-import VoucherRowActions from "./VoucherRowActions";
+import VoucherRowActions, { type VoucherRowDialog } from "./VoucherRowActions";
 
 const STATUS_OPTIONS: { value: VoucherStatus | "all"; label: string }[] = [
 	{ value: "all", label: "Tous les statuts" },
@@ -338,8 +338,28 @@ function VoucherRow({
 	productLabel: string;
 	onUpdated?: () => void;
 }) {
+	const [openDialog, setOpenDialog] = useState<VoucherRowDialog>(null);
+
+	const openEdit = () => {
+		// Ne pas ouvrir la fenêtre quand l'utilisateur sélectionne du texte (ex. copier le code).
+		if (window.getSelection()?.toString()) return;
+		setOpenDialog("edit");
+	};
+
 	return (
-		<TableRow>
+		<TableRow
+			className="cursor-pointer"
+			tabIndex={0}
+			aria-label={`Modifier le bon ${voucher.code}`}
+			onClick={openEdit}
+			onKeyDown={(event) => {
+				if (event.target !== event.currentTarget) return;
+				if (event.key === "Enter" || event.key === " ") {
+					event.preventDefault();
+					setOpenDialog("edit");
+				}
+			}}
+		>
 			<TableCell className="font-mono font-medium">{voucher.code}</TableCell>
 			<TableCell>
 				<Badge className={cn(statusBadgeClassName(voucher.status))}>{voucher.status_label}</Badge>
@@ -363,10 +383,17 @@ function VoucherRow({
 			<TableCell className="whitespace-nowrap text-sm">{formatDateTimeWithTime(voucher.booking_date)}</TableCell>
 			<TableCell className="whitespace-nowrap text-sm">{formatDateTime(voucher.expires_at)}</TableCell>
 			<TableCell className="whitespace-nowrap text-sm">{formatDateTime(voucher.redeemed_at)}</TableCell>
-			<TableCell className="text-right">
+			{/* Les fenêtres sont rendues dans cette cellule : leurs clics (même via portail) remontent jusqu'ici,
+			    on les arrête pour ne pas rouvrir la fenêtre de modification. */}
+			<TableCell className="cursor-default text-right" onClick={(event) => event.stopPropagation()}>
 				<div className="flex items-center justify-end">
 					{/*<ResendVoucherDialog voucher={voucher} onSent={onUpdated} />*/}
-					<VoucherRowActions voucher={voucher} onUpdated={onUpdated} />
+					<VoucherRowActions
+						voucher={voucher}
+						openDialog={openDialog}
+						onOpenDialogChange={setOpenDialog}
+						onUpdated={onUpdated}
+					/>
 				</div>
 			</TableCell>
 		</TableRow>

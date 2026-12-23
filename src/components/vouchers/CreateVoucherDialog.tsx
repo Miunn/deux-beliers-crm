@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import { useVoucherProducts } from "@/hooks/use-vouchers";
 import type { CreateVoucherResponse } from "@/types/voucher-types";
 import VoucherFormSection from "./VoucherFormSection";
 import VoucherProductSelect from "./VoucherProductSelect";
+import { usePrintVoucher } from "./usePrintVoucher";
 
 const CREATE_VOUCHER_FORM_SCHEMA = z.object({
 	email: z.string().min(1, "Adresse e-mail requise").email("Adresse e-mail invalide"),
@@ -50,7 +51,8 @@ type CreateVoucherFormValues = z.infer<typeof CREATE_VOUCHER_FORM_SCHEMA>;
 
 export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => void }) {
 	const [open, setOpen] = useState(false);
-	const [submitting, setSubmitting] = useState(false);
+	const [submitting, setSubmitting] = useState<"create" | "create_print" | null>(null);
+	const { print } = usePrintVoucher();
 	const { products, error: productsError, isLoading: productsLoading } = useVoucherProducts(open);
 
 	const form = useForm<CreateVoucherFormValues>({
@@ -76,8 +78,8 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 		}
 	};
 
-	const onSubmit = async (values: CreateVoucherFormValues) => {
-		setSubmitting(true);
+	const onSubmit = async (values: CreateVoucherFormValues, printAfter = false) => {
+		setSubmitting(printAfter ? "create_print" : "create");
 		try {
 			const res = await fetch("/api/vouchers", {
 				method: "POST",
@@ -116,10 +118,15 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 			setOpen(false);
 			form.reset();
 			onCreated?.();
+
+			// Le bon existe (même si l'e-mail a échoué) : on peut l'imprimer.
+			if (printAfter && body.voucher) {
+				void print(body.voucher);
+			}
 		} catch {
 			toast.error("Impossible de créer le bon");
 		} finally {
-			setSubmitting(false);
+			setSubmitting(null);
 		}
 	};
 
@@ -141,7 +148,7 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 				</DialogHeader>
 
 				<Form {...form}>
-					<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+					<form onSubmit={form.handleSubmit((values) => onSubmit(values))} className="space-y-3">
 						<div className="grid gap-3 sm:grid-cols-2">
 							<VoucherFormSection title="Acheteur">
 								<FormField
@@ -329,13 +336,22 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 								type="button"
 								variant="outline"
 								onClick={() => handleOpenChange(false)}
-								disabled={submitting}
+								disabled={submitting !== null}
 							>
 								Annuler
 							</Button>
-							<Button type="submit" disabled={submitting}>
-								{submitting ? <Loader2 className="animate-spin" /> : null}
-								{submitting ? "Création…" : "Créer le bon"}
+							<Button
+								type="button"
+								variant="outline"
+								disabled={submitting !== null}
+								onClick={form.handleSubmit((values) => onSubmit(values, true))}
+							>
+								{submitting === "create_print" ? <Loader2 className="animate-spin" /> : <Printer />}
+								{submitting === "create_print" ? "Création…" : "Créer et imprimer"}
+							</Button>
+							<Button type="submit" disabled={submitting !== null}>
+								{submitting === "create" ? <Loader2 className="animate-spin" /> : null}
+								{submitting === "create" ? "Création…" : "Créer le bon"}
 							</Button>
 						</DialogFooter>
 					</form>
