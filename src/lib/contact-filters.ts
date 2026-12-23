@@ -1,7 +1,7 @@
 import { DateRange } from "react-day-picker";
 import { SelectedState } from "@/components/ui/multi-select";
 import { contactMatchesSelectedLabels } from "@/components/table/column-filters";
-import { ReminderFilter, inSevenDaysFromNow, startOfToday } from "@/lib/reminder-filter";
+import { ReminderFilter, inSevenDaysFromNow, startOfToday, startOfTomorrow } from "@/lib/reminder-filter";
 import { ContactWithRelations } from "@/types/contact-types";
 
 export type ContactFiltersState = {
@@ -30,6 +30,18 @@ export function filterContacts(
 		if (reminderFilter === "overdue") {
 			if (!c.rappel) return false;
 			if (new Date(c.rappel) >= startOfToday()) return false;
+		}
+
+		if (reminderFilter === "today") {
+			if (!c.rappel) return false;
+			const rappel = new Date(c.rappel);
+			if (rappel < startOfToday() || rappel >= startOfTomorrow()) return false;
+		}
+
+		if (reminderFilter === "next7d") {
+			if (!c.rappel) return false;
+			const rappel = new Date(c.rappel);
+			if (rappel < startOfTomorrow() || rappel > inSevenDaysFromNow()) return false;
 		}
 
 		if (reminderFilter === "none") {

@@ -77,7 +77,7 @@ async function parseWordPressError(res: Response): Promise<string> {
 	return message;
 }
 
-export async function fetchVouchers(query: VouchersQuery = {}): Promise<VouchersResponse> {
+export async function fetchVouchers(query: VouchersQuery = {}, signal?: AbortSignal): Promise<VouchersResponse> {
 	const url = new URL(getVouchersApiUrl());
 
 	if (query.status) url.searchParams.set("status", query.status);
@@ -91,6 +91,7 @@ export async function fetchVouchers(query: VouchersQuery = {}): Promise<Vouchers
 	const res = await fetch(url.toString(), {
 		headers: getAuthHeaders(),
 		cache: "no-store",
+		signal,
 	});
 
 	if (!res.ok) {

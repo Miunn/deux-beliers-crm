@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import DashboardQuickActions from "../dashboard/DashboardQuickActions";
 import { SidebarTrigger } from "../ui/sidebar";
 
 function pathToTitle(path: string): string {
@@ -56,6 +57,7 @@ export default function SidebarLayoutHeader({ className }: { title: string; clas
 						{pathToTitle(pathname)} <span id="header-contact-count" />
 					</span>
 				</div>
+				{pathname === "/dashboard" ? <DashboardQuickActions /> : null}
 				{/*<div className="flex items-center gap-3 w-full md:w-auto">
 					<nav className="whitespace-nowrap flex items-center flex-wrap gap-3">
 						<Button variant={"link"} className="cursor-pointer text-white">

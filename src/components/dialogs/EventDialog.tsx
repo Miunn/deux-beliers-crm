@@ -37,9 +37,8 @@ function getTomorrowReminderDate() {
 	return tomorrow;
 }
 
-function getAutomaticReminderUpdate(contact: ContactWithRelations, isUpdate: boolean): Date | undefined {
+function getAutomaticReminderUpdate(contact: ContactWithRelations): Date | undefined {
 	const tomorrow = getTomorrowReminderDate();
-	if (isUpdate) return tomorrow;
 	if (!contact.rappel || new Date(contact.rappel).getTime() < tomorrow.getTime()) {
 		return tomorrow;
 	}
@@ -106,7 +105,7 @@ export default function EventDialog({
 		} else {
 			toast.success(editingEventId ? "Événement mis à jour" : "Événement créé");
 			const nature = data.natureId ? (natures?.find((n) => n.id === data.natureId) ?? null) : null;
-			const rappel = getAutomaticReminderUpdate(contact, Boolean(editingEventId));
+			const rappel = getAutomaticReminderUpdate(contact);
 			contactStore.syncContactEvent(
 				contact.id,
 				{
@@ -173,7 +172,7 @@ export default function EventDialog({
 				<Pencil className="size-3" />
 			</Button>
 			<div className="font-medium">
-				{new Date(e.date).toLocaleString().slice(undefined, -3)} {e.natureId ? `• ${e.nature?.label}` : ""}
+				{new Date(e.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} {e.natureId ? `• ${e.nature?.label}` : ""}
 			</div>
 			{e.commentaires && <p>{e.commentaires}</p>}
 		</div>

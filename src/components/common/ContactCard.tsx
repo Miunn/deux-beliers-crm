@@ -49,7 +49,7 @@ export default function ContactCard({ contact }: { contact: ContactWithRelations
 						)}
 					>
 						<Bell className="size-4 shrink-0" />
-						<p>{new Date(contact.rappel).toLocaleDateString()}</p>
+						<p>{new Date(contact.rappel).toLocaleDateString("fr-FR")}</p>
 					</div>
 				)}
 

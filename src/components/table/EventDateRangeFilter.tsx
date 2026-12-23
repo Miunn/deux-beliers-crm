@@ -18,7 +18,7 @@ export default function EventDateRangeFilter({ value, onChange }: Props) {
 			<PopoverTrigger asChild>
 				<Button variant="outline" className="justify-between font-normal min-w-56">
 					{value?.from
-						? `${value.from.toLocaleDateString()}-${value.to?.toLocaleDateString() ?? ""}`
+						? `${value.from.toLocaleDateString("fr-FR")}-${value.to?.toLocaleDateString("fr-FR") ?? ""}`
 						: "Date d'évènement"}
 					<ChevronDownIcon />
 				</Button>

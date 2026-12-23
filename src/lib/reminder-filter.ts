@@ -1,4 +1,4 @@
-export type ReminderFilter = "all" | "within7d" | "overdue" | "none";
+export type ReminderFilter = "all" | "within7d" | "overdue" | "today" | "next7d" | "none";
 
 export function parseReminderFilterParam(value: string | null): ReminderFilter | null {
 	switch (value) {
@@ -6,6 +6,10 @@ export function parseReminderFilterParam(value: string | null): ReminderFilter |
 			return "within7d";
 		case "overdue":
 			return "overdue";
+		case "today":
+			return "today";
+		case "next7d":
+			return "next7d";
 		case "none":
 			return "none";
 		default:
@@ -19,6 +23,10 @@ export function reminderFilterToParam(filter: ReminderFilter): string | null {
 			return "7d";
 		case "overdue":
 			return "overdue";
+		case "today":
+			return "today";
+		case "next7d":
+			return "next7d";
 		case "none":
 			return "none";
 		default:
@@ -29,6 +37,12 @@ export function reminderFilterToParam(filter: ReminderFilter): string | null {
 export function startOfToday(): Date {
 	const date = new Date();
 	date.setHours(0, 0, 0, 0);
+	return date;
+}
+
+export function startOfTomorrow(): Date {
+	const date = startOfToday();
+	date.setDate(date.getDate() + 1);
 	return date;
 }
 

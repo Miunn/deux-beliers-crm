@@ -13,6 +13,7 @@ import {
   subMonths,
   subYears,
 } from "date-fns";
+import { fr } from "date-fns/locale";
 import { DateRange } from "react-day-picker";
 
 import { Button } from "@/components/ui/button";
@@ -51,12 +52,12 @@ export default function RangeCalendarPresets({
     to: endOfYear(subYears(today, 1)),
   };
   const week = {
-    from: startOfWeek(today),
-    to: endOfWeek(today),
+    from: startOfWeek(today, { locale: fr }),
+    to: endOfWeek(today, { locale: fr }),
   };
   const nextWeek = {
-    from: startOfWeek(addWeeks(today, 1)),
-    to: endOfWeek(addWeeks(today, 1)),
+    from: startOfWeek(addWeeks(today, 1), { locale: fr }),
+    to: endOfWeek(addWeeks(today, 1), { locale: fr }),
   };
   const [month, setMonth] = useState(today);
 

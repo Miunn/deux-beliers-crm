@@ -26,9 +26,25 @@ const getByDateRange = async (from: Date, to: Date) => {
 	});
 };
 
-const create = async (contactId: string, data: CreateEventInput) => {
+/** Rappel automatique au lendemain, sauf si le contact a déjà un rappel à venir. */
+const ensureUpcomingReminder = async (contactId: string) => {
 	const tomorrow = new Date();
 	tomorrow.setDate(tomorrow.getDate() + 1);
+
+	const contact = await prisma.contact.findUnique({
+		where: { id: contactId },
+		select: { rappel: true },
+	});
+
+	if (!contact?.rappel || contact.rappel.getTime() < tomorrow.getTime()) {
+		await prisma.contact.update({
+			where: { id: contactId },
+			data: { rappel: tomorrow },
+		});
+	}
+};
+
+const create = async (contactId: string, data: CreateEventInput) => {
 	const event = await prisma.event.create({
 		data: {
 			date: data.date,
@@ -39,34 +55,25 @@ const create = async (contactId: string, data: CreateEventInput) => {
 		include: { nature: true },
 	});
 
-	const currentRappel = await prisma.contact.findUnique({
-		where: { id: contactId },
-		select: { rappel: true },
-	});
-
-	if (!currentRappel?.rappel || currentRappel.rappel.getTime() < tomorrow.getTime()) {
-		await prisma.contact.update({
-			where: { id: contactId },
-			data: { rappel: tomorrow },
-		});
-	}
+	await ensureUpcomingReminder(contactId);
 
 	return event;
 };
 
 const update = async (id: string, data: UpdateEventInput) => {
-	const tomorrow = new Date();
-	tomorrow.setDate(tomorrow.getDate() + 1);
-	return prisma.event.update({
+	const event = await prisma.event.update({
 		where: { id },
 		data: {
 			date: data.date,
 			commentaires: data.commentaires,
 			nature: data.natureId ? { connect: { id: data.natureId } } : undefined,
-			contact: { update: { rappel: tomorrow } },
 		},
 		include: { nature: true },
 	});
+
+	await ensureUpcomingReminder(event.contactId);
+
+	return event;
 };
 
 const del = async (id: string) => {

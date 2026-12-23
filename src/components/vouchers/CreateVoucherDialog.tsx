@@ -49,7 +49,14 @@ const CREATE_VOUCHER_FORM_SCHEMA = z.object({
 
 type CreateVoucherFormValues = z.infer<typeof CREATE_VOUCHER_FORM_SCHEMA>;
 
-export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => void }) {
+export default function CreateVoucherDialog({
+	onCreated,
+	children,
+}: {
+	onCreated?: () => void;
+	/** Bouton d'ouverture ; par défaut, « Créer un bon ». */
+	children?: React.ReactNode;
+}) {
 	const [open, setOpen] = useState(false);
 	const [submitting, setSubmitting] = useState<"create" | "create_print" | null>(null);
 	const { print } = usePrintVoucher();
@@ -133,10 +140,12 @@ export default function CreateVoucherDialog({ onCreated }: { onCreated?: () => v
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogTrigger asChild>
-				<Button>
-					<Plus />
-					Créer un bon
-				</Button>
+				{children ?? (
+					<Button>
+						<Plus />
+						Créer un bon
+					</Button>
+				)}
 			</DialogTrigger>
 			<DialogContent className="max-h-[90vh] gap-3 overflow-y-auto py-4 sm:max-w-3xl">
 				<DialogHeader>

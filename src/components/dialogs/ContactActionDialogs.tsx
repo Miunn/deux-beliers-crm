@@ -13,11 +13,24 @@ import { cn } from "@/lib/utils";
 type ContactActionDialogsProps = {
 	contact: ContactWithRelations;
 	layout?: "table" | "inline";
+	showDelete?: boolean;
+	/** Appelé à la fermeture d'une fenêtre, pour rafraîchir des données rendues côté serveur. */
+	onDialogClose?: () => void;
 };
 
-export default function ContactActionDialogs({ contact, layout = "table" }: ContactActionDialogsProps) {
+export default function ContactActionDialogs({
+	contact,
+	layout = "table",
+	showDelete = true,
+	onDialogClose,
+}: ContactActionDialogsProps) {
 	const [editOpen, setEditOpen] = useState(false);
 	const [eventsOpen, setEventsOpen] = useState(false);
+
+	const withCloseCallback = (setOpen: (open: boolean) => void) => (open: boolean) => {
+		setOpen(open);
+		if (!open) onDialogClose?.();
+	};
 
 	const openEdit = () => {
 		setEventsOpen(false);
@@ -85,29 +98,31 @@ export default function ContactActionDialogs({ contact, layout = "table" }: Cont
 						<TooltipTrigger asChild>{eventsButton}</TooltipTrigger>
 						<TooltipContent>Événements</TooltipContent>
 					</Tooltip>
-					<Tooltip>
-						<TooltipTrigger asChild>{deleteButton}</TooltipTrigger>
-						<TooltipContent>Supprimer</TooltipContent>
-					</Tooltip>
+					{showDelete ? (
+						<Tooltip>
+							<TooltipTrigger asChild>{deleteButton}</TooltipTrigger>
+							<TooltipContent>Supprimer</TooltipContent>
+						</Tooltip>
+					) : null}
 				</div>
 			) : (
 				<div className="flex flex-no-wrap">
 					{editButton}
 					{eventsButton}
-					{deleteButton}
+					{showDelete ? deleteButton : null}
 				</div>
 			)}
 			<ContactDialog
 				mode="edit"
 				contact={contact}
 				open={editOpen}
-				onOpenChange={setEditOpen}
+				onOpenChange={withCloseCallback(setEditOpen)}
 				onNavigateToEvents={openEvents}
 			/>
 			<EventDialog
 				contact={contact}
 				open={eventsOpen}
-				onOpenChange={setEventsOpen}
+				onOpenChange={withCloseCallback(setEventsOpen)}
 				onNavigateToContact={openEdit}
 			/>
 		</>

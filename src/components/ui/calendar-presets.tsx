@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { addWeeks, startOfMonth, startOfWeek, startOfYear } from "date-fns";
+import { fr } from "date-fns/locale";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -19,7 +20,7 @@ export default function CalendarPresets({
   calendarProps?: React.ComponentProps<typeof Calendar>;
 }) {
   const today = new Date();
-  const nextWeek: Date = startOfWeek(addWeeks(today, 1));
+  const nextWeek: Date = startOfWeek(addWeeks(today, 1), { locale: fr });
   const sevenDays = addWeeks(today, 1);
   const nextMonth = startOfMonth(addWeeks(today, 4));
   const oneMonth = addWeeks(today, 4);

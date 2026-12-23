@@ -7,8 +7,36 @@ export type CHANGELOG_ENTRY = {
 
 export const CHANGELOG: CHANGELOG_ENTRY[] = [
 	{
+		version: "v1.4.0",
+		date: "23/12/2026",
+		description: "Tableau de bord recentré sur les rappels et les bons de visite",
+		lines: [
+			{
+				type: "added", description: "Bons de visite sur le tableau de bord : prochaines visites, bons créés, à utiliser et bientôt périmés"
+			},
+			{
+				type: "added", description: "Création d'un bon de visite ou d'un contact depuis l'en-tête du tableau de bord"
+			},
+			{
+				type: "changed", description: "Rappels du tableau de bord séparés entre aujourd'hui, les 7 prochains jours et en retard"
+			},
+			{
+				type: "changed", description: "Répartition des contacts par libellé plutôt que par activité"
+			},
+			{
+				type: "removed", description: "Graphique des événements par nature et pipeline Kanban sur le tableau de bord"
+			},
+			{
+				type: "changed", description: "Dates et calendriers toujours affichés en français, avec des semaines commençant le lundi"
+			},
+			{
+				type: "changed", description: "Modifier un événement conserve le rappel à venir du contact au lieu de le remettre au lendemain"
+			}
+		]
+	},
+	{
 		version: "v1.3.2",
-		date: "30/11/2026",
+		date: "23/12/2026",
 		description: "Impression des bons de visite",
 		lines: [
 			{

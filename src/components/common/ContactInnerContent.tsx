@@ -58,7 +58,7 @@ export default function ContactInnerContent({
 						)}
 					>
 						<Bell className="size-3 shrink-0" />
-						<p>{new Date(contact.rappel).toLocaleDateString()}</p>
+						<p>{new Date(contact.rappel).toLocaleDateString("fr-FR")}</p>
 					</div>
 				)}
 

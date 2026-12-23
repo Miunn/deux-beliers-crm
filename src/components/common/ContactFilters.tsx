@@ -126,9 +126,9 @@ export default function ContactFilters() {
             className="justify-between font-normal min-w-56"
           >
             {dateRange?.from
-              ? dateRange.from.toLocaleDateString() +
+              ? dateRange.from.toLocaleDateString("fr-FR") +
                 "-" +
-                dateRange.to?.toLocaleDateString()
+                dateRange.to?.toLocaleDateString("fr-FR")
               : "Date d'évènement"}
             <ChevronDownIcon />
           </Button>

@@ -78,7 +78,7 @@ export default function ReminderPopover({ contact }: { contact: ContactWithRelat
 				/>
 				<div className="flex justify-between items-center">
 					<p className="p-4 text-sm">
-						Rappel le: {date ? date.toLocaleDateString() : <i>Aucune date sélectionnée</i>}
+						Rappel le: {date ? date.toLocaleDateString("fr-FR") : <i>Aucune date sélectionnée</i>}
 					</p>
 					<Button className="ml-auto" onClick={save} disabled={saving || !date}>
 						{saving ? (

@@ -59,7 +59,7 @@ export const columns: ColumnDef<ContactWithRelations>[] = [
 							)}
 						>
 							<Bell className="size-3.5 shrink-0" />
-							{new Date(contact.rappel).toLocaleDateString()}
+							{new Date(contact.rappel).toLocaleDateString("fr-FR")}
 						</span>
 					) : (
 						<span className="text-muted-foreground text-sm">—</span>

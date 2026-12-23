@@ -2,33 +2,27 @@ import { format, startOfMonth, subDays, subMonths } from "date-fns";
 import { fr } from "date-fns/locale";
 
 import { listBackups } from "@/data/backup-service";
-import { KanbanService } from "@/data/kanban-service";
-import { inSevenDaysFromNow, startOfToday } from "@/lib/reminder-filter";
+import { parisDay, parisDayStart, shiftDay } from "@/lib/paris-time";
 import { prisma } from "@/lib/prisma";
 import { ContactWithRelations } from "@/types/contact-types";
 
 export type DashboardKpis = {
 	activeContacts: number;
 	archivedContacts: number;
-	remindersWithin7d: number;
-	overdueReminders: number;
 	contactsWithoutReminder: number;
 	eventsLast30d: number;
-	uncategorizedKanban: number;
 	dormantContacts: number;
 };
 
-export type DashboardKanbanColumn = {
-	id: string;
-	name: string;
-	color: string;
-	count: number;
+export type DashboardReminderGroup = {
+	total: number;
+	contacts: ContactWithRelations[];
 };
 
-export type DashboardActiviteBreakdown = {
-	id: string;
-	label: string;
-	count: number;
+export type DashboardReminders = {
+	overdue: DashboardReminderGroup;
+	today: DashboardReminderGroup;
+	next7d: DashboardReminderGroup;
 };
 
 export type DashboardLabelBreakdown = {
@@ -53,21 +47,12 @@ export type DashboardEventsByMonth = {
 	count: number;
 };
 
-export type DashboardEventsByNature = {
-	natureId: string;
-	label: string;
-	count: number;
-};
-
 export type DashboardData = {
 	kpis: DashboardKpis;
-	priorityContacts: ContactWithRelations[];
-	kanbanColumns: DashboardKanbanColumn[];
-	activiteBreakdown: DashboardActiviteBreakdown[];
+	reminders: DashboardReminders;
 	labelBreakdown: DashboardLabelBreakdown[];
 	recentEvents: DashboardRecentEvent[];
 	eventsByMonth: DashboardEventsByMonth[];
-	eventsByNature: DashboardEventsByNature[];
 	lastBackupAt: string | null;
 };
 
@@ -82,130 +67,80 @@ const contactInclude = {
 	},
 };
 
-async function getKpis(today: Date, in7Days: Date, eventsSince: Date, dormantSince: Date): Promise<DashboardKpis> {
-	const [
-		activeContacts,
-		archivedContacts,
-		remindersWithin7d,
-		overdueReminders,
-		contactsWithoutReminder,
-		eventsLast30d,
-		uncategorizedKanban,
-		dormantContacts,
-	] = await Promise.all([
-		prisma.contact.count({ where: { active: true } }),
-		prisma.contact.count({ where: { active: false } }),
-		prisma.contact.count({
-			where: {
-				active: true,
-				rappel: { not: null, lte: in7Days },
-			},
-		}),
-		prisma.contact.count({
-			where: {
-				active: true,
-				rappel: { not: null, lt: today },
-			},
-		}),
-		prisma.contact.count({
-			where: { active: true, rappel: null },
-		}),
-		prisma.event.count({
-			where: { date: { gte: eventsSince } },
-		}),
-		prisma.contact.count({
-			where: { active: true, kanbanColumnId: null },
-		}),
-		prisma.contact.count({
-			where: {
-				active: true,
-				OR: [{ events: { none: {} } }, { events: { every: { date: { lt: dormantSince } } } }],
-			},
-		}),
-	]);
+type ReminderRanges = Record<keyof DashboardReminders, { gte?: Date; lt: Date }>;
+
+function getReminderRanges(): ReminderRanges {
+	const day = parisDay();
+	const today = parisDayStart(day);
+	const tomorrow = parisDayStart(shiftDay(day, 1));
+
+	return {
+		overdue: { lt: today },
+		today: { gte: today, lt: tomorrow },
+		next7d: { gte: tomorrow, lt: parisDayStart(shiftDay(day, 8)) },
+	};
+}
+
+async function getKpis(eventsSince: Date, dormantSince: Date): Promise<DashboardKpis> {
+	const [activeContacts, archivedContacts, contactsWithoutReminder, eventsLast30d, dormantContacts] =
+		await Promise.all([
+			prisma.contact.count({ where: { active: true } }),
+			prisma.contact.count({ where: { active: false } }),
+			prisma.contact.count({
+				where: { active: true, rappel: null },
+			}),
+			prisma.event.count({
+				where: { date: { gte: eventsSince } },
+			}),
+			prisma.contact.count({
+				where: {
+					active: true,
+					OR: [{ events: { none: {} } }, { events: { every: { date: { lt: dormantSince } } } }],
+				},
+			}),
+		]);
 
 	return {
 		activeContacts,
 		archivedContacts,
-		remindersWithin7d,
-		overdueReminders,
 		contactsWithoutReminder,
 		eventsLast30d,
-		uncategorizedKanban,
 		dormantContacts,
 	};
 }
 
-async function getPriorityContacts(in7Days: Date): Promise<ContactWithRelations[]> {
-	return prisma.contact.findMany({
-		where: {
-			active: true,
-			rappel: { not: null, lte: in7Days },
-		},
-		include: contactInclude,
-		orderBy: { rappel: "asc" },
-		take: 8,
-	});
-}
+const OVERDUE_SHOWN = 8;
+const UPCOMING_SHOWN = 5;
 
-async function getKanbanBreakdown(): Promise<DashboardKanbanColumn[]> {
-	const [columns, counts] = await Promise.all([
-		KanbanService.get(),
-		prisma.contact.groupBy({
-			by: ["kanbanColumnId"],
-			where: { active: true },
-			_count: true,
+async function getReminderGroup(
+	rappel: ReminderRanges[keyof DashboardReminders],
+	order: "asc" | "desc",
+	take: number,
+): Promise<DashboardReminderGroup> {
+	const where = { active: true, rappel };
+	const [total, contacts] = await Promise.all([
+		prisma.contact.count({ where }),
+		prisma.contact.findMany({
+			where,
+			include: contactInclude,
+			orderBy: { rappel: order },
+			take,
 		}),
 	]);
 
-	const countByColumnId = new Map(
-		counts.map((row) => [row.kanbanColumnId ?? "uncategorized", row._count]),
-	);
-
-	const pipeline: DashboardKanbanColumn[] = columns.map((column) => ({
-		id: column.id,
-		name: column.name,
-		color: column.color,
-		count: countByColumnId.get(column.id) ?? 0,
-	}));
-
-	const uncategorizedCount = countByColumnId.get("uncategorized") ?? 0;
-	if (uncategorizedCount > 0) {
-		pipeline.push({
-			id: "uncategorized",
-			name: "Non classés",
-			color: "#94a3b8",
-			count: uncategorizedCount,
-		});
-	}
-
-	return pipeline;
+	return { total, contacts };
 }
 
-async function getActiviteBreakdown(): Promise<DashboardActiviteBreakdown[]> {
-	const grouped = await prisma.contact.groupBy({
-		by: ["activiteId"],
-		where: { active: true },
-		_count: true,
-	});
+async function getReminders(): Promise<DashboardReminders> {
+	const ranges = getReminderRanges();
+	const [overdue, today, next7d] = await Promise.all([
+		// Retards les plus récents d'abord : les très anciens ne doivent pas masquer les autres.
+		getReminderGroup(ranges.overdue, "desc", OVERDUE_SHOWN),
+		getReminderGroup(ranges.today, "asc", UPCOMING_SHOWN),
+		getReminderGroup(ranges.next7d, "asc", UPCOMING_SHOWN),
+	]);
 
-	const activiteIds = grouped
-		.map((row) => row.activiteId)
-		.filter((id): id is string => id != null);
-
-	const activites = activiteIds.length
-		? await prisma.activite.findMany({ where: { id: { in: activiteIds } } })
-		: [];
-
-	const labelById = new Map(activites.map((activite) => [activite.id, activite.label]));
-
-	return grouped
-		.map((row) => ({
-			id: row.activiteId ?? "none",
-			label: row.activiteId ? (labelById.get(row.activiteId) ?? "—") : "Sans activité",
-			count: row._count,
-		}))
-		.sort((a, b) => b.count - a.count);
+	return { overdue, today, next7d };
 }
 
 async function getLabelBreakdown(): Promise<DashboardLabelBreakdown[]> {
@@ -228,7 +163,7 @@ async function getLabelBreakdown(): Promise<DashboardLabelBreakdown[]> {
 		}))
 		.filter((label) => label.count > 0)
 		.sort((a, b) => b.count - a.count)
-		.slice(0, 5);
+		.slice(0, 8);
 }
 
 async function getRecentEvents(): Promise<DashboardRecentEvent[]> {
@@ -285,61 +220,26 @@ async function getEventsByMonth(): Promise<DashboardEventsByMonth[]> {
 	}));
 }
 
-async function getEventsByNature(): Promise<DashboardEventsByNature[]> {
-	const since = startOfMonth(subMonths(new Date(), EVENT_CHART_MONTHS - 1));
-	const grouped = await prisma.event.groupBy({
-		by: ["natureId"],
-		where: { date: { gte: since } },
-		_count: true,
-	});
-
-	const natureIds = grouped
-		.map((row) => row.natureId)
-		.filter((id): id is string => id != null);
-
-	const natures = natureIds.length
-		? await prisma.nature.findMany({ where: { id: { in: natureIds } } })
-		: [];
-
-	const labelById = new Map(natures.map((nature) => [nature.id, nature.label]));
-
-	return grouped
-		.map((row) => ({
-			natureId: row.natureId ?? "none",
-			label: row.natureId ? (labelById.get(row.natureId) ?? "—") : "Sans nature",
-			count: row._count,
-		}))
-		.sort((a, b) => b.count - a.count);
-}
-
 async function getDashboardData(): Promise<DashboardData> {
-	const today = startOfToday();
-	const in7Days = inSevenDaysFromNow();
 	const eventsSince = subDays(new Date(), 30);
 	const dormantSince = subDays(new Date(), 90);
 
-	const [kpis, priorityContacts, kanbanColumns, activiteBreakdown, labelBreakdown, recentEvents, eventsByMonth, eventsByNature, lastBackupAt] =
+	const [kpis, reminders, labelBreakdown, recentEvents, eventsByMonth, lastBackupAt] =
 		await Promise.all([
-			getKpis(today, in7Days, eventsSince, dormantSince),
-			getPriorityContacts(in7Days),
-			getKanbanBreakdown(),
-			getActiviteBreakdown(),
+			getKpis(eventsSince, dormantSince),
+			getReminders(),
 			getLabelBreakdown(),
 			getRecentEvents(),
 			getEventsByMonth(),
-			getEventsByNature(),
 			getLastBackupAt(),
 		]);
 
 	return {
 		kpis,
-		priorityContacts,
-		kanbanColumns,
-		activiteBreakdown,
+		reminders,
 		labelBreakdown,
 		recentEvents,
 		eventsByMonth,
-		eventsByNature,
 		lastBackupAt,
 	};
 }

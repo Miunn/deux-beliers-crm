@@ -14,6 +14,7 @@ import {
 import type { DateRange } from "react-day-picker";
 import { useVoucherProducts, useVouchers } from "@/hooks/use-vouchers";
 import type { Voucher, VoucherStatus } from "@/types/voucher-types";
+import type { VoucherUrlFilters } from "@/lib/voucher-filter-url";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,12 +71,20 @@ function statusBadgeClassName(status: VoucherStatus) {
 	}
 }
 
-export default function VouchersContent() {
-	const [status, setStatus] = useState<VoucherStatus | "all">("all");
+function parseLocalDate(value: string | undefined): Date | undefined {
+	return value ? new Date(`${value}T00:00:00`) : undefined;
+}
+
+export default function VouchersContent({ initialFilters = {} }: { initialFilters?: VoucherUrlFilters }) {
+	const [status, setStatus] = useState<VoucherStatus | "all">(initialFilters.status ?? "all");
 	const [productId, setProductId] = useState<number>(0);
-	const [expiresRange, setExpiresRange] = useState<DateRange | undefined>(undefined);
-	const [searchInput, setSearchInput] = useState("");
-	const [search, setSearch] = useState("");
+	const [expiresRange, setExpiresRange] = useState<DateRange | undefined>(() =>
+		initialFilters.expiresFrom || initialFilters.expiresTo
+			? { from: parseLocalDate(initialFilters.expiresFrom), to: parseLocalDate(initialFilters.expiresTo) }
+			: undefined,
+	);
+	const [searchInput, setSearchInput] = useState(initialFilters.search ?? "");
+	const [search, setSearch] = useState(initialFilters.search ?? "");
 	const [page, setPage] = useState(1);
 	const [perPage, setPerPage] = useState(20);
 
@@ -187,7 +196,9 @@ export default function VouchersContent() {
 				<Popover>
 					<PopoverTrigger asChild>
 						<Button variant="outline" className="min-w-56 justify-between font-normal">
-							{expiresRange?.from
+							{!expiresRange?.from && expiresRange?.to
+								? `Jusqu'au ${expiresRange.to.toLocaleDateString("fr-FR")}`
+								: expiresRange?.from
 								? `${expiresRange.from.toLocaleDateString("fr-FR")}-${expiresRange.to?.toLocaleDateString("fr-FR") ?? ""}`
 								: "Date d'expiration"}
 							<ChevronDownIcon />

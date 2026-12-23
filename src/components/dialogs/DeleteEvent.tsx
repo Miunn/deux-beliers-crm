@@ -57,7 +57,7 @@ export default function DeleteEvent({
         <div className="text-sm space-y-1">
           <div>
             <span className="font-medium">Date: </span>
-            {new Date(event.date).toLocaleString()}
+            {new Date(event.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
           </div>
           {/* nature is now a relation; when loaded with include it will have label */}
           {event.nature?.label && (
